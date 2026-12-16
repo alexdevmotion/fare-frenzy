@@ -1,0 +1,10 @@
+.godot/
+build/
+dist/
+*.tmp
+*.log
+*.translation
+.DS_Store
+*.pck
+export_credentials.cfg
+__pycache__/
