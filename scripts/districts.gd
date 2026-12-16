@@ -34,6 +34,7 @@ const ADS := [
 	["SUNSET", "Please accept all cookies.", Color("#ca465a")],
 	["GO OUTSIDE", "Sponsored by your screen.", Color("#158a81")],
 ]
+const BLADES := ["HOTEL","SURF","BINGO","PING","RUMBA","TAX","SOL","VINYL","PIER","CASH","FAIR","FOOD"]
 var rng := RandomNumberGenerator.new()
 var host: Node3D
 var solids: StaticBody3D
@@ -105,6 +106,8 @@ func spawn_block(cell: Vector2i) -> void:
 			if built % 3 == 0:
 				var pos := ground + Vector3(-13.95, heights[0] + 4.5, -13.95)
 				billboard(b, pos, (3 if cell.x % 2 == 0 else 2) * PI / 2.0, built % ADS.size())
+	if not open and cell != Vector2i(-1,-3):
+		_cantilevers(b,cell,ground)
 	if not b.vertices.is_empty():
 		b.bake(host, "Block_%d_%d" % [cell.x, cell.y])
 	if not fine.vertices.is_empty():
@@ -219,6 +222,24 @@ func _building(b, fine, anchor: Vector3, cx: int, cz: int, zone: int, cell: Vect
 	b.box(anchor + Vector3.UP * (h + .44), Vector3(width,.29,width),trim)
 	b.box(anchor + Vector3.UP * (h + .78), Vector3(width-.9,.41,width-.9),Color("#ba9d9b"))
 	var signs: int = posmod(cell.x * 17 + cell.y * 11 + cx * 3 + cz * 6 + 13, SHOPS.size())
+	var corner := anchor+Vector3(cx,0,cz)*11.74
+	# Cantilevered round rooms and stepped rooflines break up the angular grid.
+	if (style == 0 and signs%2==1) or (style == 3 and signs%3==0):
+		var top := corner + Vector3.UP*(h+1.93)
+		b.tube(corner+Vector3.UP*5.22,top,3.98,3.98,pane.lightened(.11),16)
+		for y in range(stories+1):
+			var deck:=corner + Vector3.UP*(5.34+level*y)
+			b.tube(deck,deck+Vector3.UP*.43,4.27,4.27,MILK,16,false)
+			b.tube(deck+Vector3.UP*.43,deck+Vector3.UP*.74,4.04,4.04,trim,16,false)
+		b.tube(top-Vector3.UP*.55,top,4.11,4.11,trim,16)
+		b.tube(top,top+Vector3.UP*.28,4.37,4.37,MILK,16)
+		b.tube(top+Vector3.UP*.28,top+Vector3.UP*1.73,3.14,3.14,tint,16)
+	elif style==1:
+		for i in range(3):
+			b.box(corner+Vector3(-cx*i*.91,h+1.2,0),Vector3(.58,6.45-i*1.54,4.88),trim if i==1 else MILK,true)
+	elif style==2 and signs%2==1:
+		b.tube(corner+Vector3.UP*(h-.52),corner+Vector3.UP*(h+6.37),2.71,2.13,tint,8)
+		b.tube(corner+Vector3.UP*(h+6.37),corner+Vector3.UP*(h+9.04),2.33,.06,trim,8)
 	for axis in 2:
 		var rot: float = (PI/2.0 * cx) if axis == 0 else (0.0 if cz > 0 else PI)
 		b.set_frame(anchor,rot)
@@ -287,6 +308,11 @@ func _building(b, fine, anchor: Vector3, cx: int, cz: int, zone: int, cell: Vect
 					b.panel(Vector3(v,mid,face),2.79,2.14,glass)
 					fine.panel(Vector3(v,mid+.34,face+.025),2.79,.11,MILK)
 					b.panel(Vector3(v,mid-1.1,face+.02),3.08,.17,MILK)
+		if (signs+axis)%5 == 1:
+			var blade:Vector3 = b.transform(Vector3(4.62*cx*cz,8.85,face+2.42))
+			_blade(b, blade, rot, signs+axis*11+posmod(cell.y,4))
+		if (signs+axis)%7 == 4 and h>=12.0:
+			billboard(b,b.transform(Vector3(0,8.79,face+1.05)),rot,posmod(signs+cell.y+axis*2,ADS.size()),.84)
 		if style == 1:
 			b.box(Vector3(-10.25,(h+5.3)*.5,face+.3),Vector3(1,h-5.1,.8),trim)
 	# Rooftop air conditioners, antennae and penthouses break up the skyline.
@@ -308,7 +334,52 @@ func _building(b, fine, anchor: Vector3, cx: int, cz: int, zone: int, cell: Vect
 			b.box(roof+Vector3(1.63,7.53,0),Vector3(3.2,1.71,.12),trim,true)
 	return h
 
-func billboard(b, pos: Vector3, yaw: float, i: int, s := 1.0) -> void:
+func _blade(b, p:Vector3, yaw:float, i:int) -> void:
+	var old:Transform3D = b.frame
+	var title:String=BLADES[i%BLADES.size()]
+	var tint:Color=[Color("#fb3b63"),Color("#23bfbc"),Color("#4956c8"),Color("#fd7c2d")][i%4]
+	var words := ""
+	for k in title.length():
+		if k: words+="\n"
+		words+=title[k]
+	var height:=title.length()*1.7+.66
+	b.set_frame(p,yaw)
+	b.box(Vector3.ZERO,Vector3(.49,height+.55,2.36),INK,true)
+	b.box(Vector3(0,height*.5+.32,0),Vector3(.72,.31,2.54),BEE,true)
+	b.box(Vector3(0,-height*.5-.3,0),Vector3(.72,.28,2.51),BEE,true)
+	for j in [-1,1]:
+		b.box(Vector3(0,j*height*.28,-1.7),Vector3(.26,.26,2.1),INK,true)
+		var heading:float=yaw+PI*.5*j
+		b.set_frame(p,heading)
+		b.panel(Vector3(0,0,.26),1.99,height,tint)
+		var text:=label(words,b.transform(Vector3(0,0,.29)),heading,1.97,1.77,MILK,193)
+		text.pixel_size=1.65/105.0
+		text.line_spacing=-7.
+		b.set_frame(p,yaw)
+	b.frame=old
+
+func _cantilevers(b, cell:Vector2i, ground:Vector3) -> void:
+	# Project a street-facing billboard over selected sidewalks, keeping its
+	# back clear for the next block. Signs stay above the maximum taxi arc.
+	var sites:Dictionary={
+		Vector2i(-3,2):[0.,2], Vector2i(-3,0):[0.,1], Vector2i(-3,-2):[0.,0],
+		Vector2i(1,-2):[PI,4], Vector2i(0,0):[PI,5], Vector2i(-1,1):[PI,6],
+		Vector2i(-2,-3):[PI*.5,3], Vector2i(1,-3):[PI*.5,0],
+		Vector2i(-1,-1):[-PI*.5,2], Vector2i(2,0):[-PI*.5,1],
+		Vector2i(0,2):[PI,7], Vector2i(2,2):[-PI*.5,3],
+	}
+	if not sites.has(cell): return
+	var spec:Array=sites[cell]
+	var yaw:float=spec[0]
+	b.set_frame(ground,yaw)
+	var left := -34.04
+	var origin := Vector3(left,9.07,-20.3)
+	b.box(Vector3(-29.83,7.74,-21.04),Vector3(10.49,.47,.71),INK,true)
+	b.box(Vector3(-29.83,10.69,-21.04),Vector3(10.49,.47,.71),INK,true)
+	billboard(b,b.transform(origin),yaw,spec[1],.624,true)
+	b.reset()
+
+func billboard(b, pos: Vector3, yaw: float, i: int, s := 1.0, both:=false) -> void:
 	var old: Transform3D = b.frame
 	var ad: Array = ADS[i%ADS.size()]
 	b.set_frame(pos,yaw)
@@ -317,8 +388,16 @@ func billboard(b, pos: Vector3, yaw: float, i: int, s := 1.0) -> void:
 	b.panel(Vector3(0,-2.36,.063)*s,19.59*s,1.86*s,INK)
 	label(ad[0], b.transform(Vector3(0,.78,.099)*s), yaw,18.3*s,4.45*s,MILK,265)
 	label(ad[1], b.transform(Vector3(0,-2.27,.1)*s), yaw,18*s,1.65*s,BEE,195)
-	for x in [-7,7]:
-		b.box(Vector3(x,-3.85,-.37)*s,Vector3(.34,2.7,.34)*s,INK)
+	if both:
+		var back:Array = ADS[(i+3)%ADS.size()]
+		b.set_frame(b.transform(Vector3(0,0,-.55)*s),yaw+PI)
+		b.panel(Vector3(0,0,.03)*s,19.6*s,6.52*s,back[2])
+		b.panel(Vector3(0,-2.36,.063)*s,19.59*s,1.86*s,INK)
+		label(back[0], b.transform(Vector3(0,.78,.099)*s),yaw+PI,18.3*s,4.45*s,MILK,235)
+		label(back[1], b.transform(Vector3(0,-2.27,.1)*s),yaw+PI,18*s,1.65*s,BEE,165)
+	else:
+		for x in [-7,7]:
+			b.box(Vector3(x,-3.85,-.37)*s,Vector3(.34,2.7,.34)*s,INK)
 	b.frame = old
 
 func _hall(b, fine, p: Vector3) -> void:

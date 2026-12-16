@@ -13,6 +13,7 @@ const MINT := Color("#29dbc7")
 var blocks := Districts.new()
 var solids := StaticBody3D.new()
 var rng := RandomNumberGenerator.new()
+var signals := preload("res://scripts/signals.gd").new()
 var harbor := preload("res://scripts/promenade.gd").new()
 
 func build() -> void:
@@ -29,6 +30,8 @@ func build() -> void:
 	_horizon()
 	add_child(harbor)
 	harbor.build(blocks)
+	add_child(signals)
+	signals.build()
 
 func _ground() -> void:
 	var road := PlaneMesh.new()
@@ -175,5 +178,6 @@ func _horizon() -> void:
 			far.ellipsoid(cloud+offset,Vector3(width*.65,width*(.44 if n==1 else .27),width*.65),Color("#fff6e2"),8,4)
 	far.bake(self,"Distance",true,false)
 
-func animate(dt:float) -> void:
+func animate(dt:float,traffic_clock:=0.0) -> void:
 	harbor.animate(dt)
+	signals.animate(traffic_clock)

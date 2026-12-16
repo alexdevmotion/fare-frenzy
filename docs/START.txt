@@ -1,0 +1,39 @@
+FARE FRENZY
+The Last Shift in Port Sol
+
+Extract the entire archive, then open the game in this folder.
+On Windows, keep Fare-Frenzy.exe and Fare-Frenzy.pck together.
+The Mac build is signed locally and has no Apple notarization.
+You can play offline. No account or Godot installation is needed.
+
+LAST SHIFT
+Tollstar just bought the streets. Get six neighbors to the vote before the
+city becomes a subscription. Each delivery saves your progress. If you miss a
+fare deadline you can retry that leg.
+
+RUSH HOUR
+Pick a rider and earn as much as possible before the clock runs out. Clean
+deliveries buy extra seconds. FREE RIDE has no time limit.
+
+YOUR FIRST RIDE
+Follow the yellow arrows. Brake in the gold ring so your passenger can board.
+Follow the mint arrows and brake in the green ring. Chain close calls, drifts
+and landings for tips. Use the handbrake and steering together to slide.
+
+W / Up           Accelerate           Space          Drift
+S / Down         Brake, then reverse  Shift or X     Boost
+A, D / Arrows    Steer                E              Pick another rider
+F                Honk                 R              Return to the road
+Tab              City map             C              Switch camera
+Q                Look back            V              Next radio track
+P or Esc         Pause or go back     M              Mute
+H                How to play          F11            Full screen
+
+Choose GARAGE on the title screen to change your cab's paint. Drag to rotate.
+Choose HOW TO PLAY for controller bindings. The pause menu also lets you
+reduce camera motion or turn off the on-road guide.
+
+Source and releases
+https://github.com/alexdevmotion/fare-frenzy
+
+Engine and font notices are in the Notices folder.

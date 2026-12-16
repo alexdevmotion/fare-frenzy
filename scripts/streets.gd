@@ -124,6 +124,10 @@ static func lot_center(cell: Vector2i) -> Vector2:
 	return (Vector2(cell) + Vector2.ONE * 0.5) * BLOCK
 
 static func district(p: Vector2) -> String:
+	# Block names take priority near the curb, including after dropping off.
+	for id in STOPS.size():
+		if p.distance_squared_to(point(id)) < 22.0 * 22.0:
+			return STOPS[id][0]
 	if p.x < -197:
 		return "Sunrise Strip"
 	if p.y > 193:

@@ -2,6 +2,7 @@ extends Node3D
 ## Rounded, right-hand lane loops share Port Sol's 84 m street lattice. Cars
 ## slow down for approaches, a vehicle in their lane, and a horn in range.
 signal near_miss
+const Signals = preload("res://scripts/signals.gd")
 const Traffic = preload("res://art/traffic.gd")
 const Streets = preload("res://scripts/streets.gd")
 const Shades = preload("res://scripts/shades.gd")
@@ -126,8 +127,7 @@ func _aim_speed(m: Motor) -> float:
 	if (horizontal or vertical) and m.truce < 0:
 		var d := -m.at.dot(m.forward)
 		var distance := fposmod(d,Streets.BLOCK)-14.0
-		var cycle := fposmod(clock,13.3)
-		var red := (cycle > 5.85) if horizontal else (cycle < 6.65 or cycle > 12.5)
+		var red := Signals.phase(clock,horizontal)==Signals.RED
 		if red and distance > -.35 and distance < 19.0:
 			wanted = minf(wanted, maxf(0.0,distance*1.35))
 	for other in cars:

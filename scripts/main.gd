@@ -13,7 +13,8 @@ const Crowd = preload("res://art/crowd.gd")
 const Radio = preload("res://audio/radio.gd")
 const Pilot = preload("res://scripts/pilot.gd")
 const Interface = preload("res://scripts/interface.gd")
-const SAVE := "user://port_sol.json"
+const Garage = preload("res://art/showroom.gd")
+var save_path := "user://port_sol.json"
 
 var city := City.new()
 var light := Light.new()
@@ -33,6 +34,8 @@ var focus := ""
 var hover := ""
 var down := ""
 var mode := 0
+var shop: Garage
+var finish := 0
 var muted := false
 var calm := false
 var checkpoint := {}
@@ -81,20 +84,25 @@ func _ready() -> void:
 	layer.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not quiet_test: _load()
+	cab.model.set_livery(finish)
 	touch_ui = DisplayServer.is_touchscreen_available()
 	radio.set_muted(muted)
 	_home()
 	_presets(args)
 
 func _load() -> void:
-	if not FileAccess.file_exists(SAVE):
+	if not FileAccess.file_exists(save_path):
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if not data is Dictionary: return
 	if data.get("muted") is bool: muted = data.muted
 	if data.get("calm") is bool: calm = data.calm
 	if data.get("wide") is bool: rig.wide = data.wide
 	if data.get("route") is bool: beacons.show_path = data.route
+	if data.get("station") is float or data.get("station") is int:
+		radio.station = clampi(int(data.station), 0, Radio.TRACKS.size()-1)
+	if data.get("finish") is float or data.get("finish") is int:
+		finish = clampi(int(data.finish), 0, Garage.Cab.FINISHES.size()-1)
 	if data.get("records") is Array and data.records.size()==3:
 		for i in 3:
 			if data.records[i] is float or data.records[i] is int:
@@ -108,10 +116,10 @@ func _load() -> void:
 
 func _save() -> void:
 	if quiet_test: return
-	var f := FileAccess.open(SAVE,FileAccess.WRITE)
+	var f := FileAccess.open(save_path,FileAccess.WRITE)
 	if not f: return
 	f.store_string(JSON.stringify({"records":records,"checkpoint":checkpoint,"muted":muted,
-			"wide":rig.wide,"route":beacons.show_path,"calm":calm}))
+			"wide":rig.wide,"route":beacons.show_path,"calm":calm,"finish":finish,"station":radio.station}))
 	f.close()
 
 func _music(track:String) -> void:
@@ -120,8 +128,16 @@ func _music(track:String) -> void:
 		last_track = track
 
 func _screen(page:String) -> void:
+	if shop != null and page != "garage":
+		shop.queue_free()
+		shop = null
+	if page == "garage" and shop == null:
+		shop = Garage.new()
+		shop.quiet = calm
+		add_child(shop)
+		shop.paint(finish)
 	screen = page
-	get_viewport().disable_3d = page in ["title","brief"] or page=="help" and before_help=="title"
+	get_viewport().disable_3d = page in ["title","brief","garage"] or page=="help" and before_help=="title"
 	radio.set_paused(page in ["pause","map","confirm"] or page=="help" and before_help=="pause")
 	focus = ""
 	hover = ""
@@ -131,6 +147,8 @@ func _screen(page:String) -> void:
 	var items := actions()
 	if not items.is_empty() and page != "play":
 		focus = items[0]
+	if page == "garage":
+		focus = "color%d" % finish
 	ui.buttons.clear()
 	ui.queue_redraw()
 
@@ -141,7 +159,8 @@ func _home() -> void:
 
 func actions() -> Array:
 	match screen:
-		"title": return ["story","rush","free","help","sound"]
+		"title": return ["story","rush","free","help","garage","sound"]
+		"garage": return ["color0","color1","color2","color3","color4","color5","back"]
 		"brief": return ["continue","fresh","back"] if not checkpoint.is_empty() else ["continue","back"]
 		"pause": return ["resume","map","help","reset","view","route","motion","sound","retry","quit"]
 		"confirm": return ["back","leave"]
@@ -198,7 +217,15 @@ func act(id:String) -> void:
 	if not id: return
 	if id != "sound":
 		radio.sfx("back" if id in ["back","resume","home"] else "select")
+	if screen == "garage" and id.begins_with("color") and id in actions():
+		finish = int(id.trim_prefix("color"))
+		focus = id
+		shop.paint(finish)
+		cab.model.set_livery(finish)
+		_save()
+		return
 	match id:
+		"garage": _screen("garage")
 		"story": _screen("brief")
 		"continue": _launch(Dispatch.STORY,true)
 		"fresh": _launch(Dispatch.STORY)
@@ -220,7 +247,7 @@ func act(id:String) -> void:
 				"help": _screen(before_help)
 				"confirm": _screen("pause")
 				"pause","map": _screen("play")
-				"end","brief": _home()
+				"end","brief","garage": _home()
 				"play": _screen("pause")
 		"sound":
 			muted = not muted
@@ -352,6 +379,7 @@ func _shortcut(code:Key) -> void:
 		if code == KEY_F: act("horn")
 		if code == KEY_V:
 			radio.tune()
+			_save()
 			_notice(radio.track_name(),1.77)
 	else:
 		if code in [KEY_LEFT,KEY_UP,KEY_W,KEY_A]: _navigate(-1)
@@ -388,6 +416,9 @@ func _input(e:InputEvent) -> void:
 			axis_latch = true
 			_navigate(signi(int(e.axis_value*10)))
 	elif e is InputEventMouseMotion and e.device != -1:
+		if shop != null and e.button_mask & MOUSE_BUTTON_MASK_LEFT and down == "":
+			shop.drag(e.relative.x / maxf(.01,ui.factor))
+			return
 		var id := ui.hit(e.position)
 		if id != hover:
 			if id != "": radio.sfx("move")
@@ -409,8 +440,10 @@ func _input(e:InputEvent) -> void:
 		else:
 			if touch.get(e.index,"") == id and id != "": act(id)
 			touch.erase(e.index)
-	elif e is InputEventScreenDrag and touch.has(e.index) and screen == "play":
-		touch[e.index] = ui.hit(e.position)
+	elif e is InputEventScreenDrag and touch.has(e.index):
+		if screen == "play": touch[e.index] = ui.hit(e.position)
+		elif shop != null and touch[e.index] == "":
+			shop.drag(e.relative.x / maxf(.01,ui.factor))
 
 func _controls() -> Vector4:
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
@@ -463,7 +496,7 @@ func _physics_process(dt:float) -> void:
 	if absf(goal-dusk) > .001:
 		dusk = move_toward(dusk,goal,dt*.12)
 		light.sunset(dusk)
-	city.animate(dt)
+	city.animate(dt,fleet.clock)
 	crowd.step(dt, cab.at())
 	fx.step(cab,dt,calm)
 	rig.calm = calm
@@ -487,11 +520,15 @@ func _presets(args:PackedStringArray) -> void:
 		if arg == "--free": kind = Dispatch.FREE
 		if arg == "--touch": touch_ui = true
 		if arg == "--pad": pad = true
+		if arg.begins_with("--paint="):
+			finish = clampi(int(arg.trim_prefix("--paint=")),0,Garage.Cab.FINISHES.size()-1)
+			cab.model.set_livery(finish)
 	auto_drive = "--auto" in args
 	if page=="" and auto_drive: page = "drive"
 	if page=="" or page=="title": return
 	if page=="help": act("help");return
 	if page=="brief": act("story");return
+	if page=="garage": act("garage");return
 	if page=="drift": leg=4
 	pilot.shot = page
 	if leg: checkpoint = {"rides":leg,"cash":345*leg,"gold":leg}

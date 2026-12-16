@@ -23,6 +23,55 @@ var flash_time := 0.0
 var angle := 0.0
 
 
+# Base, top edge, lower edge, two stripe colors.
+const FINISHES := [
+	["Sunshine", "ffbe12","ffe255","e57d13","14e7df","11c5d8"],
+	["High Tide", "0ccfbb","64ffe9","0b948c","ffcf3a","ff6749"],
+	["Guava Red", "ed2846","ff6771","a90d31","ffef9f","ff9e38"],
+	["Deep Blue", "3452e8","659afe","293392","55f9eb","d7fffe"],
+	["Bubblegum", "f14db3","ff95db","b83187","c8ff41","82ebe7"],
+	["Midnight", "282946","514e72","18172d","ffbf12","ff5186"]
+]
+var finish := 0
+var enamel: MeshInstance3D
+var base_enamel: ArrayMesh
+var base_rim: ArrayMesh
+
+func set_livery(index:int) -> void:
+	var selected := clampi(index,0,FINISHES.size()-1)
+	if finish == selected:
+		return
+	finish = selected
+	if not is_node_ready():
+		return
+	_apply()
+
+func _apply() -> void:
+	var selection: Array = FINISHES[finish]
+	var replace := {}
+	for i in range(1,selection.size()):
+		replace[Color(FINISHES[0][i]).to_rgba32()] = Color(selection[i])
+	enamel.mesh = _repaint(base_enamel,replace)
+	var rim := _repaint(base_rim,replace)
+	for axle in wheels:
+		axle.get_child(0).mesh = rim
+
+func _repaint(source:ArrayMesh,replace:Dictionary) -> ArrayMesh:
+	if finish == 0:
+		return source
+	var attributes := source.surface_get_arrays(0)
+	var colors: PackedColorArray = attributes[Mesh.ARRAY_COLOR]
+	for i in colors.size():
+		var key := colors[i].to_rgba32()
+		if replace.has(key):
+			colors[i] = replace[key]
+	attributes[Mesh.ARRAY_COLOR] = colors
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,attributes)
+	result.surface_set_material(0,source.surface_get_material(0))
+	return result
+
+
 func _ready() -> void:
 	var body := Forms.new()
 	var lit := Forms.new()
@@ -30,10 +79,13 @@ func _ready() -> void:
 	_cabin(body)
 	_trim(body, lit)
 	_lantern(body, lit)
-	body.attach(self, "Enamel", false, 0.51)
+	enamel = body.attach(self, "Enamel", false, 0.51)
+	base_enamel = enamel.mesh
 	lit.attach(self, "Lights", true)
 	_illuminate()
 	_suspension()
+	if finish != 0:
+		_apply()
 
 
 func drive(speed: float, steer: float, brake: bool, boost: bool, delta: float) -> void:
@@ -293,7 +345,7 @@ func _suspension() -> void:
 	rim.rod(x*.182,x*.211,.102,CHROME,12)
 	rim.rod(x*.211,x*.22,.071,TRIM,12)
 	rim.rod(x*.22,x*.224,.043,PAINT,10)
-	var part := rim.mesh(false,.55)
+	base_rim = rim.mesh(false,.55)
 	for s: float in [-1,1]:
 		for z: float in [-AXLE,AXLE]:
 			var axle := Node3D.new()
@@ -303,6 +355,6 @@ func _suspension() -> void:
 			add_child(axle)
 			var tire := MeshInstance3D.new()
 			tire.name = "Tyre"
-			tire.mesh = part
+			tire.mesh = base_rim
 			tire.scale = Vector3(s,1,1)
 			axle.add_child(tire)

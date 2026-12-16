@@ -151,8 +151,52 @@ func _title() -> void:
 	_title_button("story","LAST SHIFT","STORY   /   6 RIDERS",33,435,0)
 	_title_button("rush","RUSH HOUR","TIMED   /   HIGH SCORE",33,521,1)
 	_title_button("free","FREE RIDE","EXPLORE   /   NO CLOCK",33,607,2)
-	_button("help","HOW TO PLAY",74,711,180,48,true)
-	_button("sound","SOUND  "+("OFF" if game.muted else "ON"),266,711,156,48,true)
+	_button("help","HOW TO PLAY",74,711,153,48,true)
+	_button("garage","GARAGE",239,711,117,48,true)
+	_button("sound","SOUND  "+("OFF" if game.muted else "ON"),368,711,131,48,true)
+
+func _garage() -> void:
+	var finishes: Array = game.Garage.Cab.FINISHES
+	var full := Rect2(-origin/factor,size/factor)
+	draw_rect(full,DEEP)
+	draw_texture_rect(game.shop.get_texture(),Rect2(355,0,1085,810),false)
+	_stripe(-130,-12,573,850,MINT,78)
+	_stripe(-135,-12,573,850,INK,78)
+	_badge("PORT SOL   /   CUSTOMS",48,41,240,MINT)
+	_word("GARAGE",47,162,100,PAPER)
+	_word("CAB FINISH",50,214,29,LIGHT)
+	_word("FREE",372,214,29,MINT,2)
+	for i in finishes.size():
+		var entry: Array = finishes[i]
+		var y := 243.0+i*65
+		var x := 46.0-i*2.7
+		var hot := _pick("color%d" % i,Rect2(x,y,327,53))
+		var active: bool = game.finish==i
+		var tint := GOLD if hot else PAPER if active else Color("313956")
+		_plate(x,y,327,53,tint,10)
+		_stripe(x+8,y+4,68,45,INK,9)
+		_stripe(x+10,y+6,64,41,Color(entry[1]),9)
+		_stripe(x+45,y+6,13,41,Color(entry[4]),8)
+		_word(entry[0].to_upper(),x+84,y+37,30,INK if active or hot else PAPER,0,180)
+		if active:
+			_stroke(Vector2(x+278,y+27),Vector2(x+286,y+35),INK,5)
+			_stroke(Vector2(x+285,y+35),Vector2(x+302,y+17),INK,5)
+		elif hot:
+			_chevron(x+281,y+26,10,INK)
+	_button("back","DONE",34,682,290,64)
+	_plate(490,42,311,69,BLACK)
+	_word("SOL",515,94,56,PAPER)
+	_word("86",596,94,56,GOLD)
+	_word("CITY CAB",773,89,29,MINT,2)
+	_plate(1064,53,318,51,INK)
+	_word("NO PAINT SUBSCRIPTION",1222,88,26,PAPER,1,285)
+	_stripe(703,720,426,51,INK)
+	var tip := "DRAG TO ROTATE"
+	if game.pad: tip = "A  APPLY    /    B  BACK"
+	elif game.calm: tip = "DRAG TO ROTATE   /   ESC  BACK"
+	_word(tip,916,755,25,PAPER,1,382)
+	_checker(719,733,9,4,3,GOLD)
+	_checker(1074,733,9,4,3,GOLD)
 
 func _title_button(id:String,title:String,note:String,x:float,y:float,i:int) -> void:
 	x += 51
@@ -590,8 +634,8 @@ func _talk() -> void:
 
 func _hint() -> void:
 	if game.tip_age > 0.0:
-		_plate(524,544,394,46,GOLD)
-		_word(game.tip.to_upper(),720,577,29,INK,1,353)
+		_plate(508,702,424,46,GOLD)
+		_word(game.tip.to_upper(),720,735,29,INK,1,390)
 	elif bus.phase==Dispatch.PICKUP and bus.age<8.5 and bus.rides==0:
 		var hint := "W   DRIVE      S   BRAKE      SPACE   DRIFT      SHIFT   BOOST"
 		if game.pad: hint = "RT   DRIVE       LT   BRAKE       X   DRIFT       RB   BOOST"
@@ -630,6 +674,7 @@ func _draw() -> void:
 	bus = game.bus
 	match game.screen:
 		"title": _title()
+		"garage": _garage()
 		"brief": _brief()
 		"help": _help()
 		"map": _map()

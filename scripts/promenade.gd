@@ -162,8 +162,7 @@ func _transit() -> void:
 		b.box(Vector3(x,12.36,0),Vector3(1.44,.94,26.67),INK,true)
 		b.box(Vector3(x,12.82,0),Vector3(1.59,.43,26.72),GOLD,true)
 		if i in [-2,1]:
-			blocks.billboard(b,b.transform(Vector3(0,10.21,0)),PI*.5,4 if i<0 else 6,.61)
-			blocks.billboard(b,b.transform(Vector3(0,10.21,0)),-PI*.5,0 if i<0 else 3,.61)
+			blocks.billboard(b,b.transform(Vector3(.17,10.21,0)),PI*.5,4 if i<0 else 6,.61,true)
 		if i in [-4,3]:
 			# Terminals on stilt piers. Trains slow naturally at the end of each run.
 			b.box(Vector3(x,13.5,0),Vector3(66,1.65,24),MILK,true)
