@@ -1,12 +1,18 @@
 # Fare Frenzy
 
-[![The Last Shift in Port Sol](docs/launch.webp)](https://github.com/alexdevmotion/fare-frenzy/releases/tag/v1.0.0)
+[**▶ Play now in your browser**](https://alexdevmotion.github.io/fare-frenzy/)
+
+[![The Last Shift in Port Sol](docs/launch.webp)](https://alexdevmotion.github.io/fare-frenzy/)
 
 [Download the game](https://github.com/alexdevmotion/fare-frenzy/releases/tag/v1.0.0) · [Watch the gameplay reel](https://github.com/alexdevmotion/fare-frenzy/releases/download/v1.0.0/Fare-Frenzy.mp4) · [Quick start](docs/START.txt)
 
 **Port Sol has one day left before every left turn needs a subscription.** You're driving the last independent cab. A courier has petitions, a chef has lunch for the city council, and a radio DJ needs to put the vote on air. Get all six locals where they're going before Tollstar turns on its gates.
 
 Fare Frenzy is a single-player 3D arcade driving game built in Godot 4.8. The whole city runs locally, from the beach wheel to the east-side wind farm. Cross the plazas for shortcuts, launch off the painted ramps and take a break in the garage between shifts.
+
+## Play in your browser
+
+Open [Fare Frenzy on GitHub Pages](https://alexdevmotion.github.io/fare-frenzy/) in a WebGL 2 browser. Allow the game to finish loading, then select **Last Shift**. Browser saves are local to the current browser profile. Desktop saves are separate.
 
 ## Play offline
 
@@ -79,6 +85,17 @@ godot --path .
 ```
 
 The project uses the Compatibility renderer, GodotPhysics3D and a 60 Hz simulation. It includes all meshes or mesh-building code, art, fonts and sounds. There are no add-ons or runtime downloads. For a desktop export, install the matching Godot templates and select a preset in **Project → Export**.
+
+### Build the browser game
+
+With the matching Godot web export templates installed, run the following from the project root.
+
+```sh
+mkdir -p build/web
+godot --headless --path . --export-release Web build/web/index.html
+```
+
+The Web preset uses single-threaded WebAssembly. GitHub Pages serves the exported files from the root of the `gh-pages` branch. Serve the directory over HTTP for local testing.
 
 ### Build the release
 
